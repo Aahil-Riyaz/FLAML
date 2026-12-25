@@ -223,7 +223,8 @@ class TimeSeriesDataset:
             out[target] = copy.copy(self)
             out[target].target_names = [target]
             out[target].train_data = self.train_data.drop(columns=others)
-            out[target].test_data = self.test_data.drop(columns=others, errors="ignore")
+            if self.test_data is not None:
+                out[target].test_data = self.test_data.drop(columns=others, errors="ignore")
         return out
 
     def move_validation_boundary(self, steps: int) -> "TimeSeriesDataset":

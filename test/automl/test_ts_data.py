@@ -599,3 +599,27 @@ def test_to_univariate_splits_targets(holdout):
         pd.testing.assert_frame_equal(out[target].train_data, train.drop(columns=other))
         pd.testing.assert_frame_equal(out[target].test_data, data.test_data.drop(columns=other))
     assert data.target_names == ["sales", "orders"]
+
+
+@pytest.mark.parametrize("no_test_data", [True, False], ids=["none", "without_targets"])
+def test_to_univariate_without_test_targets(no_test_data):
+    df = pd.DataFrame(
+        {
+            "ds": pd.date_range("2025-01-01", periods=8),
+            "price": np.arange(8.0),
+            "sales": range(8),
+            "orders": range(10, 18),
+        }
+    )
+    test = df.iloc[6:].drop(columns=["sales", "orders"])
+    data = TimeSeriesDataset(df.iloc[:6], "ds", ["sales", "orders"], test_data=test)
+    if no_test_data:
+        data.test_data = None
+
+    for target, other in (("sales", "orders"), ("orders", "sales")):
+        out = data.to_univariate()[target]
+        pd.testing.assert_frame_equal(out.train_data, df.iloc[:6].drop(columns=other))
+        if no_test_data:
+            assert out.test_data is None
+        else:
+            pd.testing.assert_frame_equal(out.test_data, test)
